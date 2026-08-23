@@ -427,10 +427,27 @@ def run_flow(
         return
 
     if flow_type == "vlog_gopro_music_only_shorts":
-        videos = _discover_flow_videos(flow_cfg.input_folder, extensions=short_extensions)
-        if not videos:
-            rich_console.print(f"[yellow]No videos found in {input_path}[/yellow]")
+        # Collect videos from root AND all subfolders
+        all_videos: list[Path] = []
+        root_videos = _discover_flow_videos(flow_cfg.input_folder, extensions=short_extensions)
+        all_videos.extend(root_videos)
+        for subfolder in sorted([p for p in input_path.rglob("*") if p.is_dir()]):
+            sub_videos = _discover_flow_videos(str(subfolder), extensions=short_extensions)
+            all_videos.extend(sub_videos)
+
+        # Skip already-rendered clips (skip if all parts for a video exist)
+        def _already_rendered(video: Path) -> bool:
+            key = sanitize_filename(video.stem).lower()
+            existing = list(output_path.glob(f"{key}_style2_part*.mp4"))
+            return len(existing) > 0
+
+        videos_to_render = [v for v in all_videos if not _already_rendered(v)]
+        videos_skipped = len(all_videos) - len(videos_to_render)
+
+        if not all_videos:
+            rich_console.print(f"[yellow]No videos found in {input_path} or its subfolders[/yellow]")
             raise typer.Exit(0)
+
         insta_bg_tracks = _discover_local_bgm_tracks("insta")
         if not insta_bg_tracks:
             rich_console.print(
@@ -438,7 +455,16 @@ def run_flow(
             )
             raise typer.Exit(1)
 
-        _get_status_tracker().begin_channel(flow, len(videos), unit_label="Videos")
+        rich_console.print(f"  Total videos found: {len(all_videos)}")
+        if videos_skipped:
+            rich_console.print(f"  [yellow]Already rendered (skipping): {videos_skipped}[/yellow]")
+        rich_console.print(f"  To render: {len(videos_to_render)}")
+
+        if not videos_to_render:
+            rich_console.print("[green]All videos already rendered. Nothing to do.[/green]")
+            raise typer.Exit(0)
+
+        _get_status_tracker().begin_channel(flow, len(videos_to_render), unit_label="Videos")
         _reporter = _start_status_reporter()
         if _reporter is not None:
             rich_console.print("[cyan]Telegram reporter active for run-flow[/cyan]")
@@ -451,8 +477,8 @@ def run_flow(
                 vlog_shorts_editing=(flow_cfg.vlog_shorts_editing or "both"),
             ) as (temp_channel_id, _):
                 short_clips: list[Path] = []
-                for idx, video in enumerate(videos, 1):
-                    rich_console.print(f"\n[bold]({idx}/{len(videos)})[/bold] {video.name}")
+                for idx, video in enumerate(videos_to_render, 1):
+                    rich_console.print(f"\n[bold]({idx}/{len(videos_to_render)})[/bold] {video.name} [{video.parent.name[:40]}]")
                     out_files = process(
                         video_path=video,
                         channel=temp_channel_id,
