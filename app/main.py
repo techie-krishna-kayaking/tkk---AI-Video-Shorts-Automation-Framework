@@ -407,6 +407,40 @@ def run_flow(
         "vlog_gopro_short_form_editing_style_2",
     }
 
+    if flow_type == "krgd_vlogs_add_bgm":
+        from app.bgm_overlay import run_bgm_overlay_flow
+
+        insta_input  = input_path / "insta"
+        yt_input     = input_path / "YT"
+        insta_music  = Path("assets/bgmusic/insta")
+        yt_music     = Path("assets/bgmusic/yt")
+        insta_output = output_path / "insta"
+        yt_output    = output_path / "YT"
+
+        rich_console.print("[cyan]KRGD Vlogs — Add BGM[/cyan]")
+        rich_console.print(f"  insta videos : {insta_input}  →  {insta_output}")
+        rich_console.print(f"  YT videos    : {yt_input}  →  {yt_output}")
+        rich_console.print(f"  insta music  : {insta_music}")
+        rich_console.print(f"  YT music     : {yt_music}")
+        rich_console.print()
+
+        stats = run_bgm_overlay_flow(
+            insta_input=insta_input,
+            yt_input=yt_input,
+            insta_music_dir=insta_music,
+            yt_music_dir=yt_music,
+            insta_output=insta_output,
+            yt_output=yt_output,
+        )
+
+        rich_console.print("\n[bold green]Done.[/bold green] BGM overlay complete.")
+        rich_console.print(
+            f"  insta: {stats['insta_done']} rendered  |  "
+            f"YT: {stats['yt_done']} rendered  |  "
+            f"skipped: {stats['skipped']}  |  failed: {stats['failed']}"
+        )
+        return
+
     if flow_type == "vlog_gopro_music_only":
         with _temporary_flow_channel(
             flow_key=flow,
@@ -438,7 +472,7 @@ def run_flow(
         # Skip already-rendered clips (skip if all parts for a video exist)
         def _already_rendered(video: Path) -> bool:
             key = sanitize_filename(video.stem).lower()
-            existing = list(output_path.glob(f"{key}_style2_part*.mp4"))
+            existing = list(output_path.glob(f"{key}_style1_part*.mp4"))
             return len(existing) > 0
 
         videos_to_render = [v for v in all_videos if not _already_rendered(v)]

@@ -58,12 +58,19 @@ editing_flows:
     enabled: true
 
   vlog_gopro_music_only_shorts:
-    name: "Vlog GoPro - Music Only Shorts (Style 2 + Instagram Music Only)"
+    name: "Vlog GoPro - Music Only Shorts (Style 1 + Instagram Music Only)"
     flow_type: "vlog_gopro_music_only_shorts"
     input_folder: "input/flows/vlog_gopro"
     output_folder: "output/vlog_gopro/short"
     socials_file: "assets/social/krgd_vlogs.png"
-    vlog_shorts_editing: "editing2"
+    vlog_shorts_editing: "editing1"
+    enabled: true
+
+  krgd_vlogs_add_bgm:
+    name: "KRGD Vlogs - Add BGM to Pre-edited Shorts"
+    flow_type: "krgd_vlogs_add_bgm"
+    input_folder: "input/flows/vlog_gopro/krgd_vlogs"
+    output_folder: "output/krgd_vlogs"
     enabled: true
 
   cooking_long_form:
