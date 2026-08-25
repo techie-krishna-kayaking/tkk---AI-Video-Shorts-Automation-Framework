@@ -541,7 +541,19 @@ def run_flow(
         return
 
     if flow_type in shortform_types:
-        videos = _discover_flow_videos(flow_cfg.input_folder, extensions=short_extensions)
+        # For vlog_gopro flows, scan all subfolders recursively
+        if "vlog_gopro" in flow_type:
+            all_videos: list[Path] = []
+            root_videos = _discover_flow_videos(flow_cfg.input_folder, extensions=short_extensions)
+            all_videos.extend(root_videos)
+            for subfolder in sorted([p for p in input_path.rglob("*") if p.is_dir()]):
+                sub_videos = _discover_flow_videos(str(subfolder), extensions=short_extensions)
+                all_videos.extend(sub_videos)
+            videos = all_videos
+        else:
+            # Non-vlog flows: scan root only
+            videos = _discover_flow_videos(flow_cfg.input_folder, extensions=short_extensions)
+        
         if not videos:
             rich_console.print(f"[yellow]No videos found in {input_path}[/yellow]")
             raise typer.Exit(0)
