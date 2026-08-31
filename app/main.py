@@ -770,16 +770,14 @@ def run_flow(
                 output_video=out_yt,
                 bgm_subdir="yt",
                 track_index_hint=topic_index,
-                bg_volume_with_source=0.18,
-                bg_volume_no_source=0.40,
+                bg_volume=0.40,
             )
             insta_ok, insta_err = create_hyperlapse_audio_variant(
                 source_video=base_file,
                 output_video=out_insta,
                 bgm_subdir="hyperlapse",
                 track_index_hint=topic_index,
-                bg_volume_with_source=0.24,
-                bg_volume_no_source=0.50,
+                bg_volume=0.50,
             )
             base_file.unlink(missing_ok=True)
 

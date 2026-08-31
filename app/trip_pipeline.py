@@ -450,12 +450,10 @@ def _apply_hyperlapse_video_caption(
     stroke_width = max(2, int(font_size * 0.07))
     padding = max(10, int(font_size * 0.18))
 
-    # Prefer Nexa Rust Sans from project assets, then system font fallbacks.
-    nexa_candidates = [
-        Path("assets/fonts/NexaRustSans-Black.ttf"),
-        Path("assets/fonts/NexaRustSans-Black.otf"),
-        Path("assets/fonts/Nexa Rust Sans Black.ttf"),
-        Path("assets/fonts/Nexa Rust Sans Black.otf"),
+    # Use the project's bundled caption font so this render is consistent on
+    # Windows and macOS rather than depending on locally installed fonts.
+    font_candidates = [
+        Path("assets/fonts/Montserrat-Bold.ttf"),
     ]
     system_fallbacks = [
         Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
@@ -476,7 +474,7 @@ def _apply_hyperlapse_video_caption(
     caption_two_lines = f"{line1}\n{line2}" if line2 else line1
 
     font = None
-    for candidate in nexa_candidates + system_fallbacks:
+    for candidate in font_candidates + system_fallbacks:
         if candidate.exists():
             try:
                 font = ImageFont.truetype(str(candidate), font_size)
@@ -747,36 +745,33 @@ def create_hyperlapse_audio_variant(
     output_video: Path,
     bgm_subdir: str,
     track_index_hint: int | None = None,
-    bg_volume_with_source: float = 0.22,
-    bg_volume_no_source: float = 0.45,
+    bg_volume: float = 0.45,
 ) -> tuple[bool, str | None]:
-    """Create one platform-specific hyperlapse output with BGM from a subfolder."""
+    """Create a hyperlapse platform output with BGM replacing source audio."""
     tracks = _discover_bgm_tracks(bgm_subdir)
     if not tracks:
-        shutil.copy2(source_video, output_video)
-        return False, f"No BGM tracks found in assets/bgmusic/{bgm_subdir}"
+        ok, err = _copy_video_without_audio(source_video, output_video)
+        if ok:
+            return False, (
+                f"No BGM tracks found in assets/bgmusic/{bgm_subdir}; "
+                "created a muted output so source audio is not retained"
+            )
+        return False, err
 
     if track_index_hint is None:
         track_index = abs(hash(source_video.stem)) % len(tracks)
     else:
         track_index = int(track_index_hint) % len(tracks)
     bg_track = tracks[track_index]
-    if _has_audio_stream(source_video):
-        ok, err = _mix_background_music_with_source(
-            source_video=source_video,
-            destination_video=output_video,
-            bg_track=bg_track,
-            bg_volume=bg_volume_with_source,
-            source_volume=1.0,
-        )
-    else:
-        ok, err = _add_background_music(
-            source_clip=source_video,
-            destination_clip=output_video,
-            bg_track=bg_track,
-            bg_volume=bg_volume_no_source,
-            bg_offset_seconds=0.0,
-        )
+    # Hyperlapses are music-only: deliberately discard every source-audio stream
+    # and mux the selected looping BGM track in its place.
+    ok, err = _add_background_music(
+        source_clip=source_video,
+        destination_clip=output_video,
+        bg_track=bg_track,
+        bg_volume=bg_volume,
+        bg_offset_seconds=0.0,
+    )
     return ok, err
 
 
@@ -1620,6 +1615,36 @@ def _discover_bgm_tracks(subdir: str | None = None) -> list[Path]:
         return _collect(base, recursive=False)
 
     return _collect(base, recursive=False)
+
+
+def _copy_video_without_audio(
+    source_video: Path,
+    destination_video: Path,
+) -> tuple[bool, str | None]:
+    """Copy a video stream while explicitly removing every audio stream."""
+    cmd = [
+        "ffmpeg",
+        "-y",
+        "-i", str(source_video),
+        "-map", "0:v:0",
+        "-c:v", "copy",
+        "-an",
+        "-movflags", "+faststart",
+        str(destination_video),
+    ]
+    try:
+        subprocess.run(cmd, check=True, capture_output=True, text=True)
+        return True, None
+    except subprocess.CalledProcessError as exc:
+        retry_cmd = list(cmd)
+        copy_idx = retry_cmd.index("copy")
+        retry_cmd[copy_idx] = "libx264"
+        retry_cmd.extend(["-preset", "slow", "-crf", "16"])
+        try:
+            subprocess.run(retry_cmd, check=True, capture_output=True, text=True)
+            return True, None
+        except subprocess.CalledProcessError as retry_exc:
+            return False, (retry_exc.stderr[-300:] if retry_exc.stderr else str(retry_exc))
 
 
 def _add_background_music(
