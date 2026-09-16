@@ -127,7 +127,7 @@
 
 ### CLI Quick Reference
 
-> Activate the virtualenv first in every new terminal: `source .venv/bin/activate`
+> Activate the virtualenv first in every new terminal: `source .venv/bin/activate` `.venv\Scripts\Activate.ps1`
 
 ```bash
 # ── Type-based flow discovery ───────────────────────────────
@@ -145,6 +145,8 @@ caffeinate -dimsu python3 -m app.main run-flow --flow cooking_short_form
 caffeinate -dimsu python3 -m app.main run-flow --flow tutorial_long_form
 caffeinate -dimsu python3 -m app.main run-flow --flow tutorial_short_form --max-clips 6
 caffeinate -dimsu python3 -m app.main run-flow --flow hyperlapse_merge
+
+python -m app.main run-flow --flow hyperlapse_merge
 
 # ── macOS recommended (prevent sleep during long renders) ──────────────
 caffeinate -dimsu python3 -m app.main run-flow --flow vlog_gopro_long_form
