@@ -127,43 +127,37 @@
 
 ### CLI Quick Reference
 
-> Activate the virtualenv first in every new terminal: `source .venv/bin/activate` `.venv\Scripts\Activate.ps1`
+Run these commands from the repository root in Windows PowerShell. They use the
+project virtual environment directly, so activation is not required.
 
-```bash
+```powershell
 # ── Type-based flow discovery ───────────────────────────────
-python3 -m app.main flows
+.\.venv\Scripts\python.exe -m app.main flows
 
 # ── Run one YAML-defined flow ───────────────────────────────
-caffeinate -dimsu python3 -m app.main run-flow --flow camera_facing_long_form
-caffeinate -dimsu python3 -m app.main run-flow --flow camera_facing_short_form --max-clips 5 --fast
-caffeinate -dimsu python3 -m app.main run-flow --flow vlog_gopro_long_form
-caffeinate -dimsu python3 -m app.main run-flow --flow vlog_gopro_short_form_editing_style_1 --max-clips 8
-caffeinate -dimsu python3 -m app.main run-flow --flow vlog_gopro_short_form_editing_style_2 --max-clips 8
-caffeinate -dimsu python3 -m app.main run-flow --flow vlog_gopro_music_only_shorts
-caffeinate -dimsu python3 -m app.main run-flow --flow cooking_long_form
-caffeinate -dimsu python3 -m app.main run-flow --flow cooking_short_form
-caffeinate -dimsu python3 -m app.main run-flow --flow tutorial_long_form
-caffeinate -dimsu python3 -m app.main run-flow --flow tutorial_short_form --max-clips 6
-caffeinate -dimsu python3 -m app.main run-flow --flow hyperlapse_merge
-
-python -m app.main run-flow --flow hyperlapse_merge
-
-# ── macOS recommended (prevent sleep during long renders) ──────────────
-caffeinate -dimsu python3 -m app.main run-flow --flow vlog_gopro_long_form
-caffeinate -dimsu python3 -m app.main run-flow --flow vlog_gopro_short_form_editing_style_1 --max-clips 8
-caffeinate -dimsu python3 -m app.main run-flow --flow vlog_gopro_short_form_editing_style_2 --max-clips 8
-caffeinate -dimsu python3 -m app.main run-flow --flow hyperlapse_merge
+.\.venv\Scripts\python.exe -m app.main run-flow --flow camera_facing_long_form
+.\.venv\Scripts\python.exe -m app.main run-flow --flow camera_facing_short_form --max-clips 5 --fast
+.\.venv\Scripts\python.exe -m app.main run-flow --flow vlog_gopro_long_form
+.\.venv\Scripts\python.exe -m app.main run-flow --flow vlog_gopro_short_form_editing_style_1 --max-clips 8
+.\.venv\Scripts\python.exe -m app.main run-flow --flow vlog_gopro_short_form_editing_style_2 --max-clips 8
+.\.venv\Scripts\python.exe -m app.main run-flow --flow vlog_gopro_short_form_editing_style_3 --yaml-config configs\gopro_segments.yaml
+.\.venv\Scripts\python.exe -m app.main run-flow --flow vlog_gopro_music_only_shorts
+.\.venv\Scripts\python.exe -m app.main run-flow --flow cooking_long_form
+.\.venv\Scripts\python.exe -m app.main run-flow --flow cooking_short_form
+.\.venv\Scripts\python.exe -m app.main run-flow --flow tutorial_long_form
+.\.venv\Scripts\python.exe -m app.main run-flow --flow tutorial_short_form --max-clips 6
+.\.venv\Scripts\python.exe -m app.main run-flow --flow hyperlapse_merge
 
 # ── Schedule + upload (unchanged, channel-based uploader pipeline) ──────
 # If you use scheduling/upload commands, keep channels.yaml configured.
-python3 -m app.main schedule output/krgd_vlogs/yt --channel krgd_vlogs
+.\.venv\Scripts\python.exe -m app.main schedule output\krgd_vlogs\yt --channel krgd_vlogs
 
-caffeinate -dimsu python3 -m app.main execute-schedule          # run all pending uploads
-python3 -m app.main reset-schedule                # clear pending (keep history)
-python3 -m app.main reset-schedule --all          # full reset (schedule + history)
+.\.venv\Scripts\python.exe -m app.main execute-schedule          # run all pending uploads
+.\.venv\Scripts\python.exe -m app.main reset-schedule             # clear pending (keep history)
+.\.venv\Scripts\python.exe -m app.main reset-schedule --all       # full reset (schedule + history)
 ```
 
-**`--fast`** uses the tiny Whisper model (~2× faster); omit it for best transcription/caption quality. **`caffeinate -dimsu`** keeps macOS awake during long runs.
+**`--fast`** uses the tiny Whisper model (~2× faster); omit it for best transcription/caption quality.
 
 ---
 ## 📁 Video Editing Flows (Current Source of Truth)
@@ -332,43 +326,43 @@ For `vlog`/`gopro` channels you can choose shorts layout style in `configs/chann
 
 ### Other CLI Commands
 
-```bash
+```powershell
 # Process a mixed-media vlog folder (phone videos + photos + action cam clips)
-caffeinate -dimsu python3 -m app.main vlog input/krgd_vlogs/2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs
+.\.venv\Scripts\python.exe -m app.main vlog input\krgd_vlogs\2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs
 
 # Music-only variant: drop raw audio, use background music on every output
 # (YouTube → assets/bgmusic/yt, Instagram → assets/bgmusic/insta)
-caffeinate -dimsu python3 -m app.main vlog-music input/krgd_vlogs/2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs
+.\.venv\Scripts\python.exe -m app.main vlog-music input\krgd_vlogs\2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs
 
 # Backward-compatible alias for vlog command
-caffeinate -dimsu python3 -m app.main trip input/krgd_vlogs/2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs
+.\.venv\Scripts\python.exe -m app.main trip input\krgd_vlogs\2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs
 
 # Refresh trending audio manifests from configured provider
-python3 -m app.main refresh-trending-audio --limit 50
+.\.venv\Scripts\python.exe -m app.main refresh-trending-audio --limit 50
 
 # Process a single channel (auto-generates long-form for gopro channels)
-caffeinate -dimsu python3 -m app.main batch --channel krgd_vlogs --fast --max-clips 3
+.\.venv\Scripts\python.exe -m app.main batch --channel krgd_vlogs --fast --max-clips 3
 
 # Generate ONLY long-form videos (no shorts)
-caffeinate -dimsu python3 -m app.main longform --channel krgd_vlogs
+.\.venv\Scripts\python.exe -m app.main longform --channel krgd_vlogs
 
 # Long-form for a specific subfolder only
-caffeinate -dimsu python3 -m app.main longform --channel krgd_vlogs --subfolder 2026-05-14
+.\.venv\Scripts\python.exe -m app.main longform --channel krgd_vlogs --subfolder 2026-05-14
 
 # Long-form without social watermark
-caffeinate -dimsu python3 -m app.main longform --channel krgd_vlogs --no-overlay
+.\.venv\Scripts\python.exe -m app.main longform --channel krgd_vlogs --no-overlay
 
 # Process a single video for a channel
-caffeinate -dimsu python3 -m app.main process input/krgd_vlogs/trip_01/beach.mp4 --channel krgd_vlogs
+.\.venv\Scripts\python.exe -m app.main process input\krgd_vlogs\trip_01\beach.mp4 --channel krgd_vlogs
 
 # Batch with explicit directory
-caffeinate -dimsu python3 -m app.main batch input/tutorials/ --channel techie_krishna_kayaking
+.\.venv\Scripts\python.exe -m app.main batch input\tutorials --channel techie_krishna_kayaking
 
 # Watch a channel's input folder for new videos
-caffeinate -dimsu python3 -m app.main watch --channel krgd_vlogs --fast
+.\.venv\Scripts\python.exe -m app.main watch --channel krgd_vlogs --fast
 
-# Fast mode: uses tiny Whisper model + MPS GPU, ~2x faster
-caffeinate -dimsu python3 -m app.main process video.mp4 --channel krgd_vlogs --fast
+# Fast mode: uses the tiny Whisper model, ~2x faster
+.\.venv\Scripts\python.exe -m app.main process video.mp4 --channel krgd_vlogs --fast
 ```
 
 ### Mixed-Media Vlog Workflow (Phone + Photos + GoPro)
@@ -410,18 +404,18 @@ Vlog Folder (videos + photos)
 
 #### Usage
 
-```bash
+```powershell
 # End-to-end workflow for any vlog folder
-caffeinate -dimsu python3 -m app.main vlog input/krgd_vlogs/2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs
+.\.venv\Scripts\python.exe -m app.main vlog input\krgd_vlogs\2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs
 
 # Skip upload while testing renders/exports
-caffeinate -dimsu python3 -m app.main vlog input/krgd_vlogs/2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs --no-upload
+.\.venv\Scripts\python.exe -m app.main vlog input\krgd_vlogs\2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs --no-upload
 
 # Fast mode (quick testing)
-caffeinate -dimsu python3 -m app.main vlog input/krgd_vlogs/2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs --no-upload --fast
+.\.venv\Scripts\python.exe -m app.main vlog input\krgd_vlogs\2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs --no-upload --fast
 
 # Music-only (drop raw audio): YT music from assets/bgmusic/yt, Insta music from assets/bgmusic/insta
-caffeinate -dimsu python3 -m app.main vlog-music input/krgd_vlogs/2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs --no-upload
+.\.venv\Scripts\python.exe -m app.main vlog-music input\krgd_vlogs\2026-05-30-Savandurga_NarashimaTemple_BigBanyanTree_RanganathTemple --channel krgd_vlogs --no-upload
 ```
 
 #### Music-Only Mode (`vlog-music`)
@@ -513,18 +507,18 @@ Upload multiple videos automatically over 7 days at specific times per day:
 
 **Example: Upload 8 videos across 2 days**
 
-```bash
+```powershell
 # Schedule 8 videos for tkk_live_shorts (automatically spreads across days)
 # First 4 upload today at 1:07 PM, 3:07 PM, 5:07 PM, 9:07 PM
 # Next 4 upload tomorrow at the same times
-python3 -m app.main schedule output/tkk_live_shorts/ --channel tkk_live_shorts
+.\.venv\Scripts\python.exe -m app.main schedule output\tkk_live_shorts --channel tkk_live_shorts
 
 # Execute uploads when ready (runs at each scheduled time)
-caffeinate -dimsu python3 -m app.main execute-schedule
+.\.venv\Scripts\python.exe -m app.main execute-schedule
 
 # Then verify history and moved files
-cat temp/upload_history.json
-ls output/tkk_live_shorts/uploaded/
+Get-Content temp\upload_history.json
+Get-ChildItem output\tkk_live_shorts\uploaded
 ```
 
 **Configuration:**
@@ -548,23 +542,23 @@ If you run `schedule` on day 6-7 of an ongoing schedule:
 
 ---
 
-## � krgd_vlogs Quick Reference
+## � krgd_vlogs Quick Reference (Windows PowerShell)
 
-For the krgd_vlogs vlog channel (GoPro action camera footage). All commands below assume you're in the `tkk-YT` directory and the virtual environment is activated.
+For the krgd_vlogs vlog channel (GoPro action camera footage). Run commands from
+the repository root; the project virtual environment is called directly.
 
 ### Prerequisites
 
-```bash
-cd /Users/kkrishna/Library/CloudStorage/OneDrive-InfobloxInc/PycharmProjects/tkk-prjs/tkk-YT
-source .venv/bin/activate
+```powershell
+.\.venv\Scripts\python.exe --version
 ```
 
 ### Essential Commands
 
 #### 1. Test One Video (1 Short)
 
-```bash
-caffeinate -dimsu python3 -m app.main process input/krgd_vlogs/2026-05-19/GH011251.MP4 \
+```powershell
+.\.venv\Scripts\python.exe -m app.main process input\krgd_vlogs\2026-05-19\GH011251.MP4 `
   --channel krgd_vlogs --max-clips 1 --no-upload
 ```
 
@@ -572,8 +566,8 @@ caffeinate -dimsu python3 -m app.main process input/krgd_vlogs/2026-05-19/GH0112
 
 #### 2. Test Fast Mode (Quick)
 
-```bash
-caffeinate -dimsu python3 -m app.main process input/krgd_vlogs/2026-05-19/GH011251.MP4 \
+```powershell
+.\.venv\Scripts\python.exe -m app.main process input\krgd_vlogs\2026-05-19\GH011251.MP4 `
   --channel krgd_vlogs --max-clips 1 --no-upload --fast
 ```
 
@@ -581,8 +575,8 @@ caffeinate -dimsu python3 -m app.main process input/krgd_vlogs/2026-05-19/GH0112
 
 #### 3. Full Vlog Folder → Longform + Shorts (NO UPLOAD)
 
-```bash
-caffeinate -dimsu python3 -m app.main vlog input/krgd_vlogs/2026-05-19 \
+```powershell
+.\.venv\Scripts\python.exe -m app.main vlog input\krgd_vlogs\2026-05-19 `
   --channel krgd_vlogs --no-upload
 ```
 
@@ -611,8 +605,8 @@ output/krgd_vlogs/
 
 #### 4. Full Vlog Folder + Upload
 
-```bash
-caffeinate -dimsu python3 -m app.main vlog input/krgd_vlogs/2026-05-19 \
+```powershell
+.\.venv\Scripts\python.exe -m app.main vlog input\krgd_vlogs\2026-05-19 `
   --channel krgd_vlogs
 ```
 
@@ -620,16 +614,16 @@ caffeinate -dimsu python3 -m app.main vlog input/krgd_vlogs/2026-05-19 \
 
 #### 5. Batch Process All Vlog Subfolders
 
-```bash
-caffeinate -dimsu python3 -m app.main batch --channel krgd_vlogs
+```powershell
+.\.venv\Scripts\python.exe -m app.main batch --channel krgd_vlogs
 ```
 
 **Processes:** All nested vlog subfolders in `input/krgd_vlogs/` using parallel longform + shorts workflow (no sequential waiting).
 
 #### 6. Monitor Progress in Real Time
 
-```bash
-tail -f logs/app.log
+```powershell
+Get-Content logs\app.log -Wait
 ```
 
 **Shows:** Current step, file being processed, errors, and timing.
@@ -709,19 +703,19 @@ output/krgd_vlogs/
 
 ### Commands
 
-```bash
+```powershell
 # Generate long-form videos only (standalone)
-caffeinate -dimsu python3 -m app.main longform --channel krgd_vlogs
+.\.venv\Scripts\python.exe -m app.main longform --channel krgd_vlogs
 
 # Process a specific subfolder
-caffeinate -dimsu python3 -m app.main longform --channel krgd_vlogs --subfolder 2026-05-14
+.\.venv\Scripts\python.exe -m app.main longform --channel krgd_vlogs --subfolder 2026-05-14
 
 # Skip the social watermark overlay
-caffeinate -dimsu python3 -m app.main longform --channel krgd_vlogs --no-overlay
+.\.venv\Scripts\python.exe -m app.main longform --channel krgd_vlogs --no-overlay
 
 # batch and batch-all auto-trigger long-form for gopro channels
-caffeinate -dimsu python3 -m app.main batch --channel krgd_vlogs --fast --max-clips 3
-caffeinate -dimsu python3 -m app.main batch-all --fast --max-clips 3
+.\.venv\Scripts\python.exe -m app.main batch --channel krgd_vlogs --fast --max-clips 3
+.\.venv\Scripts\python.exe -m app.main batch-all --fast --max-clips 3
 ```
 
 ### Processing Report
@@ -759,25 +753,64 @@ After long-form generation completes, a detailed report prints:
 ══════════════════════════════════════════════════════════════
 ```
 
+#### GoPro Style 3 YAML configuration
+
+Start with [`configs/gopro_segments.example.yaml`](./configs/gopro_segments.example.yaml),
+then replace the example video paths and captions. This single YAML file can
+reference multiple videos in different folders, including multiple videos from
+the same folder. Pass the file path with `--yaml-config`. Video paths
+in the YAML are resolved relative to the repository root, the configured GoPro
+input folder, or the YAML file's directory.
+
+```yaml
+videos:
+  - video: "input/flows/vlog_gopro/video_01.mp4"
+    segments:
+      - start: "00:00:15"
+        end: "00:00:28"
+        caption: "First dynamic caption goes here."
+      - start: "00:01:10"
+        end: "00:01:25"
+        caption: "Another caption, preserved as written."
+
+  - video: "input/flows/vlog_gopro/video_02.mp4"
+    segments:
+      - start: "00:00:30"
+        end: "00:00:45"
+        caption: "Caption for the second video."
+```
+
+Quote timestamps in `MM:SS` or `HH:MM:SS` format. Each segment requires a
+non-empty caption and a start time earlier than its end time; segments for the
+same video must not overlap. The flow renders YAML-defined segments with their
+provided captions and processes all remaining footage chronologically in
+independent segments of up to 27 seconds, assigning captions from the built-in
+round-robin collection. Videos in the configured input folder are processed
+even if they have no YAML entry. If GPU rendering fails, Style 3 retries that
+segment on the CPU and uses CPU rendering for the rest of the run; this fallback
+is more compatible but may take longer. Style 3 mixes background music from
+`assets/bgmusic/insta` under the original audio; each rendered segment starts
+its selected track at the beginning, with the music set to 20% volume.
+
 ---
 ---
 
 ## 📅 Scheduled Uploads
 
-Use the built-in CLI scheduling flow (`python3 -m app.main schedule` + `python3 -m app.main execute-schedule`) described in **Automated YouTube Upload Features → Scheduled Batch Uploads (7-Day Spread)**.
+Use the built-in CLI scheduling flow (`.\.venv\Scripts\python.exe -m app.main schedule` + `.\.venv\Scripts\python.exe -m app.main execute-schedule`) described in **Automated YouTube Upload Features → Scheduled Batch Uploads (7-Day Spread)**.
 
 ### Canonical Workflow
 
-```bash
+```powershell
 # 1) Schedule videos for a channel (4/day for 7 days using channel schedule_times)
-python3 -m app.main schedule output/tkk_live_shorts/ --channel tkk_live_shorts
+.\.venv\Scripts\python.exe -m app.main schedule output\tkk_live_shorts --channel tkk_live_shorts
 
 # 2) Execute all pending uploads
-caffeinate -dimsu python3 -m app.main execute-schedule
+.\.venv\Scripts\python.exe -m app.main execute-schedule
 
 # 3) Verify moved files and upload history
-ls output/tkk_live_shorts/uploaded/
-cat temp/upload_history.json
+Get-ChildItem output\tkk_live_shorts\uploaded
+Get-Content temp\upload_history.json
 ```
 
 This is the only supported scheduled-upload workflow documented in this README.
@@ -1085,14 +1118,14 @@ cd tkk-try
 python -m venv .venv
 
 # Activate it (you must do this every time you open a new PowerShell)
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 
 # If you get an "execution policy" error, run this ONCE:
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-# Then try activating again: .venv\Scripts\Activate.ps1
+# Then try activating again: .\.venv\Scripts\Activate.ps1
 
 # Verify — you should see (.venv) at the start of your prompt
-where python
+where.exe python
 # Should show: C:\Users\YourName\Projects\tkk-try\.venv\Scripts\python.exe
 ```
 
@@ -1181,36 +1214,36 @@ Nested folders like `trip_01\` are supported — the subfolder name is prefixed 
 
 ```powershell
 # Make sure your venv is active!
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 
 # List all configured channels and video counts
-python3 -m app.main channels
+python -m app.main channels
 
 # ⚡ Process ALL channels at once (easiest — just put videos in folders and run)
-python3 -m app.main batch-all --fast --max-clips 3
+python -m app.main batch-all --fast --max-clips 3
 
 # Process a single channel only
-python3 -m app.main batch --channel krgd_vlogs --fast --max-clips 3
+python -m app.main batch --channel krgd_vlogs --fast --max-clips 3
 
 # Process a single video
-python3 -m app.main process input\krgd_vlogs\trip_01\beach.mp4 --channel krgd_vlogs --fast
+python -m app.main process input\krgd_vlogs\trip_01\beach.mp4 --channel krgd_vlogs --fast
 
 # Check video info first (no processing)
-python3 -m app.main info input\krgd_vlogs\trip_01\beach.mp4
+python -m app.main info input\krgd_vlogs\trip_01\beach.mp4
 
 # Watch mode — auto-process new videos dropped into channel folder
-python3 -m app.main watch --channel krgd_vlogs --fast
+python -m app.main watch --channel krgd_vlogs --fast
 # Press Ctrl+C to stop
 
 # Upload a generated short (requires YouTube API setup — see below)
-python3 -m app.main upload output\krgd_vlogs\trip_01_beach_part001.mp4 `
+python -m app.main upload output\krgd_vlogs\trip_01_beach_part001.mp4 `
     --channel krgd_vlogs --title "Epic Beach Adventure"
 
 # Schedule multiple uploads (uses channel's daily upload times for 7 days)
-python3 -m app.main schedule output\krgd_vlogs\ --channel krgd_vlogs
+python -m app.main schedule output\krgd_vlogs\ --channel krgd_vlogs
 
 # Execute all scheduled uploads
-python3 -m app.main execute-schedule
+python -m app.main execute-schedule
 
 # Uploaded files are moved to output\krgd_vlogs\uploaded\
 # Upload records are written to temp\upload_history.json
@@ -1248,14 +1281,14 @@ winget install FFmpeg
 # ⚠️ RESTART PowerShell here!
 cd C:\Users\YourName\Projects\tkk-try
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 pip install --upgrade pip
 pip install -r requirements.txt
 pip install torch torchaudio
 Invoke-WebRequest -Uri "https://github.com/JulietaUla/Montserrat/raw/master/fonts/ttf/Montserrat-Bold.ttf" -OutFile "assets\fonts\Montserrat-Bold.ttf"
 Copy-Item "$HOME\Downloads\my_gopro.mp4" -Destination "input\krgd_vlogs\trip_01\"
-python3 -m app.main channels
-python3 -m app.main batch-all --fast --max-clips 3
+python -m app.main channels
+python -m app.main batch-all --fast --max-clips 3
 ```
 
 ---
@@ -1332,7 +1365,7 @@ This is the OAuth client identity file. You get it from Google Cloud Console.
 This file is created **automatically** the first time you run an upload command. You never write this file yourself.
 
 **What happens:**
-1. You run: `python3 -m app.main upload output/clip.mp4 --channel tech_channel`
+1. You run: `.\.venv\Scripts\python.exe -m app.main upload output\clip.mp4 --channel tech_channel`
 2. A browser window opens → Google login page
 3. You sign in with your YouTube account
 4. You click "Allow" to grant upload permission
@@ -1478,8 +1511,8 @@ trip:
 
 Refresh manifests manually:
 
-```bash
-python3 -m app.main refresh-trending-audio --limit 50
+```powershell
+.\.venv\Scripts\python.exe -m app.main refresh-trending-audio --limit 50
 ```
 
 Manifests consumed by exports:
@@ -1763,7 +1796,11 @@ pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
 ```
 
 ### GPU rendering not working
-Set `gpu_enabled: false` in `configs/app.yaml` → uses CPU encoding (slower but always works).
+The renderer tests NVENC with a one-frame encode at startup and automatically uses
+CPU encoding if the encoder or installed NVIDIA driver is incompatible. Check the
+`nvenc_probe_failed` log for the reason; update the NVIDIA driver to a version
+supported by your FFmpeg build to restore GPU encoding. You can also set
+`gpu_enabled: false` in `configs/app.yaml` to force CPU encoding.
 
 ### Upload authentication fails
 1. Delete `configs/credentials_*.json`
@@ -1782,7 +1819,7 @@ source .venv/bin/activate
 ```
 ```powershell
 # Windows
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 ```
 
 ### Processing is slow
@@ -1796,7 +1833,7 @@ source .venv/bin/activate
 
 - Check provider settings in `configs/app.yaml` under `trip.trending_provider`
 - If using `pixabay_audio`, ensure `PIXABAY_API_KEY` is exported in your shell
-- Run `python3 -m app.main refresh-trending-audio --limit 20` and verify manifests are updated
+- Run `.\.venv\Scripts\python.exe -m app.main refresh-trending-audio --limit 20` and verify manifests are updated
 
 ### MPS / Apple Silicon issues
 - Whisper word-level timestamps require CPU (float64 not supported on MPS)

@@ -57,6 +57,7 @@ class RenderJob:
     bg_music_volume: float = 0.55
     bg_music_offset_seconds: float = 0.0
     drop_source_audio: bool = False
+    dynamic_caption: str = ""
 
 
 @dataclass
@@ -82,7 +83,7 @@ class Renderer:
     - GPU acceleration
     """
 
-    def __init__(self, skip_smart_crop: bool = False):
+    def __init__(self, skip_smart_crop: bool = False, force_cpu: bool = False):
         config = get_config()
         self.output_width = config.video.output_width
         self.output_height = config.video.output_height
@@ -91,7 +92,11 @@ class Renderer:
         self.audio_bitrate = config.video.audio_bitrate
         self.preset = config.video.preset
         self.crf = config.video.crf
-        self.gpu_available = check_gpu_available() and config.rendering.gpu_enabled
+        self.gpu_available = (
+            not force_cpu
+            and config.rendering.gpu_enabled
+            and check_gpu_available()
+        )
         self.gpu_encoder = config.rendering.gpu_encoder
         self.cpu_encoder = config.rendering.cpu_encoder
         self.smart_crop = SmartCrop() if not skip_smart_crop else None
@@ -139,7 +144,7 @@ class Renderer:
         return lines
 
     def _generate_header_image(self, text: str, hook_text: str = "", width: int = 1080, height: int = 380, 
-                            caption_line1: str = "", caption_line2: str = "") -> Path:
+                            caption_line1: str = "", caption_line2: str = "", dynamic_caption: str = "") -> Path:
         """Generate a transparent PNG with captions.
         
         If caption_line1/2 provided, use those (hardcoded); otherwise use hook_text or text.
@@ -149,8 +154,40 @@ class Renderer:
 
         font_path = Path("assets/fonts/Montserrat-Bold.ttf")
         
-        # Use hardcoded captions if provided, otherwise derive from text/hook_text
-        if caption_line1 or caption_line2:
+        # YAML and round-robin captions use one exact, dynamically wrapped line block.
+        if dynamic_caption:
+            display_text = dynamic_caption
+            max_text_width = width - 60
+            chosen_font = None
+            wrapped_lines: list[str] = [display_text]
+
+            for font_size in (72, 66, 60, 54, 50, 46, 42, 38):
+                try:
+                    font = ImageFont.truetype(str(font_path), font_size) if font_path.exists() else ImageFont.load_default()
+                except Exception:
+                    font = ImageFont.load_default()
+                wrapped_lines = self._wrap_text_to_width(draw, display_text, font, max_text_width)
+                if len(wrapped_lines) <= 4:
+                    chosen_font = font
+                    break
+
+            if chosen_font is None:
+                chosen_font = ImageFont.load_default()
+
+            line_heights = []
+            for ln in wrapped_lines:
+                bb = draw.textbbox((0, 0), ln, font=chosen_font)
+                line_heights.append(bb[3] - bb[1])
+            gap = 8
+            total_h = sum(line_heights) + gap * max(0, len(line_heights) - 1)
+            y = max(16, (height - total_h) // 2)
+            for line_index, ln in enumerate(wrapped_lines):
+                bb = draw.textbbox((0, 0), ln, font=chosen_font)
+                tw = bb[2] - bb[0]
+                x = (width - tw) // 2
+                draw.text((x, y), ln, fill=(25, 25, 25, 255), font=chosen_font)
+                y += line_heights[line_index] + gap
+        elif caption_line1 or caption_line2:
             # Hardcoded caption mode: 2 lines
             lines = [caption_line1.strip().upper(), caption_line2.strip().upper()]
             chosen_font = None
@@ -481,6 +518,8 @@ class Renderer:
                 cmd,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
             )
 
             if result.returncode != 0:
@@ -536,7 +575,8 @@ class Renderer:
 
         # Hardware acceleration input
         if self.gpu_available:
-            cmd.extend(["-hwaccel", "cuda", "-hwaccel_output_format", "cuda"])
+            # Keep decoded frames in system memory for the software filter graph.
+            cmd.extend(["-hwaccel", "cuda"])
 
         # Input with seeking
         cmd.extend([
@@ -559,6 +599,7 @@ class Renderer:
         if job.channel_type == "gopro" and (
             is_gopro_layout2
             or (job.video_info and job.video_info.aspect_ratio == AspectRatio.LANDSCAPE)
+            or bool(job.dynamic_caption)
         ):
             # Use hardcoded captions if provided
             header_path = self._generate_header_image(
@@ -567,6 +608,7 @@ class Renderer:
                 height=288 if is_gopro_layout2 else 380,
                 caption_line1=job.caption_line1,
                 caption_line2=job.caption_line2,
+                dynamic_caption=job.dynamic_caption,
             )
             cmd.extend(["-i", str(header_path)])
             header_input_idx = input_count
@@ -582,6 +624,7 @@ class Renderer:
         if job.channel_type == "gopro" and (
             is_gopro_layout2
             or (job.video_info and job.video_info.aspect_ratio == AspectRatio.LANDSCAPE)
+            or bool(job.dynamic_caption)
         ):
             cta_path = self._generate_cta_image()
             cmd.extend(["-i", str(cta_path)])
@@ -1055,6 +1098,7 @@ class Renderer:
         subtitle_paths: dict[int, Path] | None = None,
         overlay_path: Path | None = None,
         hook_text: str = "",
+        dynamic_caption: str = "",
         channel_type: str = "tutorial",
         gopro_layout: str = "classic",
         caption_line1: str = "",
@@ -1062,6 +1106,7 @@ class Renderer:
         bg_music_tracks: list[Path] | None = None,
         bg_music_volume: float = 0.55,
         music_only_audio: bool = False,
+        bg_music_offset_seconds: float | None = None,
     ) -> list[RenderResult]:
         """
         Render multiple clips from a video.
@@ -1125,10 +1170,11 @@ class Renderer:
                 subtitle_path=sub_path,
                 overlay_path=overlay_path,
                 hook_text=(
-                    self._format_caption_from_source_folder(video_path)
+                    (dynamic_caption or clip.hook_text)
                     if channel_type == "gopro"
                     else (clip.hook_text or hook_text)
                 ),
+                dynamic_caption=(dynamic_caption or clip.hook_text) if channel_type == "gopro" else "",
                 video_info=video_info,
                 channel_type=channel_type,
                 gopro_layout=gopro_layout,
@@ -1136,7 +1182,10 @@ class Renderer:
                 caption_line2=caption_line2,
                 bg_music_track=bg_track,
                 bg_music_volume=bg_music_volume,
-                bg_music_offset_seconds=max(0.0, float(clip.start)),
+                bg_music_offset_seconds=max(
+                    0.0,
+                    float(clip.start if bg_music_offset_seconds is None else bg_music_offset_seconds),
+                ),
                 drop_source_audio=music_only_audio,
             )
 

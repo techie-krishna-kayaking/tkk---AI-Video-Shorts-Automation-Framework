@@ -372,6 +372,7 @@ def run_flow(
     max_clips: Optional[int] = typer.Option(None, "--max-clips", "-n", help="Max clips per video for short-form flows."),
     fast: bool = typer.Option(False, "--fast", help="Fast mode for transcription-based steps."),
     words_per_line: int = typer.Option(4, "--words-per-line", help="Subtitle words shown together for camera/tutorial long-form."),
+    yaml_config: Optional[Path] = typer.Option(None, "--yaml-config", help="YAML segment configuration for YAML-driven flows."),
 ) -> None:
     """Run one type-based editing flow from YAML-defined input/output/socials paths."""
     _init()
@@ -538,6 +539,36 @@ def run_flow(
 
         rich_console.print("\n[bold green]Done.[/bold green] Music-only shorts flow completed.")
         rich_console.print(f"  Shorts rendered: {len(short_clips)}")
+        return
+
+    if flow_type == "vlog_gopro_short_form_editing_style_3":
+        from app.gopro_yaml_flow import run_gopro_yaml_flow
+
+        yaml_value = yaml_config or (Path(flow_cfg.yaml_config) if flow_cfg.yaml_config else None)
+        if yaml_value is None:
+            rich_console.print(
+                "[bold red]Style 3 requires --yaml-config PATH[/bold red]"
+            )
+            raise typer.Exit(1)
+        if not yaml_value.is_absolute():
+            project_root = Path(__file__).resolve().parent.parent
+            yaml_value = project_root / yaml_value
+
+        try:
+            rendered_count, failed_count = run_gopro_yaml_flow(
+                input_folder=input_path,
+                output_folder=output_path,
+                yaml_config=yaml_value,
+                project_root=Path(__file__).resolve().parent.parent,
+            )
+        except (FileNotFoundError, ValueError) as exc:
+            rich_console.print(f"[bold red]{exc}[/bold red]")
+            raise typer.Exit(1)
+
+        rich_console.print(
+            f"\n[bold green]Done.[/bold green] Generated {rendered_count} YAML/remaining-footage clips "
+            f"({failed_count} failed)."
+        )
         return
 
     if flow_type in shortform_types:

@@ -48,6 +48,16 @@ editing_flows:
     vlog_shorts_editing: "editing2"
     enabled: true
 
+  vlog_gopro_short_form_editing_style_3:
+    name: "Vlog GoPro - Short Form Editing Style 3 (YAML)"
+    flow_type: "vlog_gopro_short_form_editing_style_3"
+    input_folder: "input/flows/vlog_gopro"
+    output_folder: "output/vlog_gopro/short"
+    socials_file: "assets/social/krgd_vlogs.png"
+    vlog_shorts_editing: "editing1"
+    yaml_config: ""
+    enabled: true
+
   vlog_gopro_music_only:
     name: "Vlog GoPro - Music Only (Longform + Shorts Style 1/2)"
     flow_type: "vlog_gopro_music_only"

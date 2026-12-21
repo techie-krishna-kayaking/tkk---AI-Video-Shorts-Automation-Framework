@@ -1,0 +1,33 @@
+# One configuration file can list videos from multiple folders.
+# Replace these example paths with your actual video paths, relative to the repository root.
+videos:
+  # Multiple videos from one folder.
+  - video: "input/flows/vlog_gopro/ride_01/GH010001.MP4"
+    segments:
+      - start: "00:00:15"
+        end: "00:00:28"
+        caption: "First caption for the first video."
+      - start: "00:01:10"
+        end: "00:01:25"
+        caption: "A second caption from the same video."
+
+  - video: "input/flows/vlog_gopro/ride_01/GH010002.MP4"
+    segments:
+      - start: "00:00:30"
+        end: "00:00:45"
+        caption: "Caption for another video in the same folder."
+
+  # Videos from other folders can be included in this same YAML file.
+  - video: "input/flows/vlog_gopro/ride_02/GH020001.MP4"
+    segments:
+      - start: "00:00:05"
+        end: "00:00:18"
+        caption: "Caption for a video in a different folder."
+
+  - video: "input/flows/vlog_gopro/weekend_trip/day_1/GH030001.MP4"
+    segments:
+      - start: "00:02:00"
+        end: "00:02:14"
+        caption: "Caption from yet another nested location."
+
+

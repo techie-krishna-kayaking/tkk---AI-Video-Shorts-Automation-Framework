@@ -1,0 +1,46 @@
+videos:
+  - video: "input/flows/vlog_gopro/2026-08-11/GH011310.MP4"
+    segments:
+      - start: "00:00:00"
+        end: "00:00:25"
+        caption: "Starting my vlog - office."
+
+      - start: "00:00:25"
+        end: "00:01:07"
+        caption: "Finding my bike? Where is my bike?"
+
+      - start: "00:01:07"
+        end: "00:01:30"
+        caption: "KTM Duke 390 starting sound - brrrrrr!"
+
+      - start: "00:01:30"
+        end: "00:01:45"
+        caption: "Exiting the parking lot."
+
+      - start: "00:01:45"
+        end: "00:02:00"
+        caption: "Going over the ramp with KTM Duke 390."
+
+      - start: "00:02:00"
+        end: "00:02:25"
+        caption: "Garbage, garbage everywhere - what is this place?"
+
+      - start: "00:03:30"
+        end: "00:04:00"
+        caption: "Let's check the VIBE - beat check!"
+
+      - start: "00:04:30"
+        end: "00:04:50"
+        caption: "Areee, ye AUTO!"
+
+      - start: "00:04:50"
+        end: "00:05:00"
+        caption: "KTM Duke 390 ka pickup - Wooo hooo!"
+
+      - start: "00:05:10"
+        end: "00:05:20"
+        caption: "Adventure ROAD cross!"
+
+      - start: "00:06:00"
+        end: "00:06:07"
+        caption: "Guess the place I am going? Comment below!"

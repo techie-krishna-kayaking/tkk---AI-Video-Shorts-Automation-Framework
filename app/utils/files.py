@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import subprocess
 import json
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -203,16 +204,28 @@ def get_video_fps(video_path: Path) -> float:
     return 30.0
 
 
+@lru_cache(maxsize=1)
 def check_gpu_available() -> bool:
-    """Check if NVIDIA GPU with NVENC is available."""
+    """Check whether FFmpeg can complete a one-frame NVENC encode."""
     try:
         result = subprocess.run(
-            ["ffmpeg", "-hide_banner", "-encoders"],
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "color=c=black:s=64x64:d=0.1",
+                "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-",
+            ],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
         )
-        return "h264_nvenc" in result.stdout
-    except (subprocess.CalledProcessError, FileNotFoundError):
+        if result.returncode != 0:
+            logger.warning("nvenc_probe_failed", stderr=result.stderr.strip())
+            return False
+        return True
+    except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        logger.warning("nvenc_probe_failed", error=str(exc))
         return False
 
 

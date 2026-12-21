@@ -164,6 +164,7 @@ class EditingFlowConfig(BaseModel):
     intro_text: str = ""
     hook_keywords: list[str] = Field(default_factory=list)
     vlog_shorts_editing: str = "editing1"
+    yaml_config: str = ""
     enabled: bool = True
 
 
