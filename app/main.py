@@ -560,6 +560,7 @@ def run_flow(
                 output_folder=output_path,
                 yaml_config=yaml_value,
                 project_root=Path(__file__).resolve().parent.parent,
+                overlay_path=overlay_path,
             )
         except (FileNotFoundError, ValueError) as exc:
             rich_console.print(f"[bold red]{exc}[/bold red]")

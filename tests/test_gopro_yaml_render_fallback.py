@@ -14,6 +14,7 @@ def test_gpu_failure_retries_on_cpu_and_keeps_caption_index(tmp_path, monkeypatc
     music_track = music_dir / "ride.mp3"
     music_track.touch()
     output_folder = tmp_path / "output"
+    social_overlay = tmp_path / "socials.png"
     attempts = []
     renderers = []
 
@@ -29,7 +30,10 @@ def test_gpu_failure_retries_on_cpu_and_keeps_caption_index(tmp_path, monkeypatc
                 kwargs["dynamic_caption"],
                 kwargs["bg_music_tracks"],
                 kwargs["bg_music_volume"],
+                kwargs["music_only_audio"],
                 kwargs["bg_music_offset_seconds"],
+                kwargs["overlay_path"],
+                kwargs["show_cta"],
             ))
             success = self.force_cpu
             return [
@@ -53,12 +57,13 @@ def test_gpu_failure_retries_on_cpu_and_keeps_caption_index(tmp_path, monkeypatc
         output_folder=output_folder,
         yaml_config=tmp_path / "segments.yaml",
         project_root=tmp_path,
+        overlay_path=social_overlay,
     )
 
     assert (rendered, failed) == (2, 0)
     assert len(renderers) == 2
     assert attempts == [
-        (False, gopro_yaml_flow.CAPTIONS[0], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, 0.0),
-        (True, gopro_yaml_flow.CAPTIONS[0], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, 0.0),
-        (True, gopro_yaml_flow.CAPTIONS[1], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, 0.0),
+        (False, gopro_yaml_flow.CAPTIONS[0], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, True, 0.0, social_overlay, False),
+        (True, gopro_yaml_flow.CAPTIONS[0], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, True, 0.0, social_overlay, False),
+        (True, gopro_yaml_flow.CAPTIONS[1], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, True, 0.0, social_overlay, False),
     ]

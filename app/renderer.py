@@ -58,6 +58,7 @@ class RenderJob:
     bg_music_offset_seconds: float = 0.0
     drop_source_audio: bool = False
     dynamic_caption: str = ""
+    show_cta: bool = True
 
 
 @dataclass
@@ -621,7 +622,7 @@ class Renderer:
 
         # Add CTA image input (text + YouTube logo) for gopro mode
         cta_input_idx: int | None = None
-        if job.channel_type == "gopro" and (
+        if job.show_cta and job.channel_type == "gopro" and (
             is_gopro_layout2
             or (job.video_info and job.video_info.aspect_ratio == AspectRatio.LANDSCAPE)
             or bool(job.dynamic_caption)
@@ -1107,6 +1108,7 @@ class Renderer:
         bg_music_volume: float = 0.55,
         music_only_audio: bool = False,
         bg_music_offset_seconds: float | None = None,
+        show_cta: bool = True,
     ) -> list[RenderResult]:
         """
         Render multiple clips from a video.
@@ -1187,6 +1189,7 @@ class Renderer:
                     float(clip.start if bg_music_offset_seconds is None else bg_music_offset_seconds),
                 ),
                 drop_source_audio=music_only_audio,
+                show_cta=show_cta,
             )
 
             result = self.render_clip(job)

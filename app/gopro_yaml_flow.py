@@ -234,6 +234,7 @@ def run_gopro_yaml_flow(
     output_folder: Path,
     yaml_config: Path,
     project_root: Path,
+    overlay_path: Path | None = None,
 ) -> tuple[int, int]:
     """Render every YAML and uncovered segment using the existing GoPro renderer."""
     grouped = load_yaml_segments(yaml_config, project_root, input_folder)
@@ -302,12 +303,15 @@ def run_gopro_yaml_flow(
                 video_info=video_info,
                 output_dir=output_folder,
                 output_name=video_name,
+                overlay_path=overlay_path,
                 dynamic_caption=segment.caption,
                 channel_type="gopro",
                 gopro_layout="classic",
                 bg_music_tracks=[music_track],
                 bg_music_volume=BG_MUSIC_VOLUME,
+                music_only_audio=True,
                 bg_music_offset_seconds=0.0,
+                show_cta=False,
             )
             if (
                 not gpu_render_failed
@@ -330,12 +334,15 @@ def run_gopro_yaml_flow(
                     video_info=video_info,
                     output_dir=output_folder,
                     output_name=video_name,
+                    overlay_path=overlay_path,
                     dynamic_caption=segment.caption,
                     channel_type="gopro",
                     gopro_layout="classic",
                     bg_music_tracks=[music_track],
                     bg_music_volume=BG_MUSIC_VOLUME,
+                    music_only_audio=True,
                     bg_music_offset_seconds=0.0,
+                    show_cta=False,
                 )
 
             if results and results[0].success:
