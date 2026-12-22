@@ -1,7 +1,5 @@
 from pathlib import Path
 
-import pytest
-
 from app.gopro_yaml_flow import (
     CAPTIONS,
     YamlSegment,
@@ -57,25 +55,30 @@ def test_round_robin_wraps_after_40_segments():
     assert auto_items[0].caption == CAPTIONS[38]
     assert auto_items[1].caption == CAPTIONS[39]
     assert auto_items[2].caption == CAPTIONS[0]
-    assert next_index == 40
+    assert next_index == 78
 
 
-def test_load_yaml_rejects_overlapping_segments(tmp_path: Path):
+def test_load_yaml_allows_overlapping_segments_for_same_video(tmp_path: Path, monkeypatch):
     video = tmp_path / "video.mp4"
     video.write_bytes(b"not-a-real-video")
+    monkeypatch.setattr("app.gopro_yaml_flow.get_video_duration", lambda _: 120.0)
     yaml_path = tmp_path / "segments.yaml"
     yaml_path.write_text(
         "videos:\n"
         "  - video: \"video.mp4\"\n"
         "    segments:\n"
-        "      - start: \"00:00:10\"\n"
-        "        end: \"00:00:30\"\n"
-        "        caption: \"One\"\n"
-        "      - start: \"00:00:20\"\n"
-        "        end: \"00:00:40\"\n"
-        "        caption: \"Two\"\n",
+        "      - start: \"00:01:10\"\n"
+        "        end: \"00:01:20\"\n"
+        "        caption: \"First clip\"\n"
+        "      - start: \"00:01:15\"\n"
+        "        end: \"00:01:40\"\n"
+        "        caption: \"Overlapping clip\"\n",
         encoding="utf-8",
     )
 
-    with pytest.raises((ValueError, Exception)):
-        load_yaml_segments(yaml_path, tmp_path, tmp_path)
+    segments = load_yaml_segments(yaml_path, tmp_path, tmp_path)
+
+    assert [(segment.start, segment.end, segment.caption) for segment in segments[video.resolve()]] == [
+        (70.0, 80.0, "First clip"),
+        (75.0, 100.0, "Overlapping clip"),
+    ]

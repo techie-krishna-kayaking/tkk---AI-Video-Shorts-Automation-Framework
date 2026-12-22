@@ -1,7 +1,11 @@
+import yaml
+
+from app import gopro_yaml_flow
 from app.gopro_yaml_flow import (
     CAPTIONS,
     YamlSegment,
     build_timeline,
+    load_yaml_segments,
     split_interval_27_seconds,
     split_uncovered_intervals,
 )
@@ -39,9 +43,58 @@ def test_yaml_segments_priority_and_27_second_gaps():
     ]
 
 
+def test_overlapping_yaml_clips_are_preserved_but_auto_coverage_uses_their_union():
+    segments = [
+        YamlSegment(70, 80, "First clip"),
+        YamlSegment(75, 100, "Overlapping clip"),
+    ]
+
+    timeline, next_index = build_timeline(120, segments)
+
+    yaml_items = [segment for segment in timeline if not segment.automatic]
+    automatic_items = [segment for segment in timeline if segment.automatic]
+    assert [(item.start, item.end, item.caption) for item in yaml_items] == [
+        (70, 80, "First clip"),
+        (75, 100, "Overlapping clip"),
+    ]
+    assert [(item.start, item.end) for item in automatic_items] == [(0, 27), (27, 54), (54, 70), (100, 120)]
+    assert next_index == len(automatic_items)
+
+
 def test_yaml_does_not_consume_round_robin_index():
     segments = [YamlSegment(10, 20, "YAML")]
     timeline, next_index = build_timeline(20, segments, 39)
     assert next_index == 40
     assert timeline[0].caption == CAPTIONS[39]
     assert timeline[1].caption == "YAML"
+
+
+def test_same_timestamps_in_different_videos_are_not_overlapping(tmp_path, monkeypatch):
+    first_video = tmp_path / "input" / "ride_a.mp4"
+    second_video = tmp_path / "input" / "ride_b.mp4"
+    first_video.parent.mkdir()
+    first_video.touch()
+    second_video.touch()
+    config_path = tmp_path / "segments.yaml"
+    config_path.write_text(
+        yaml.safe_dump({
+            "videos": [
+                {
+                    "video": "input/ride_a.mp4",
+                    "segments": [{"start": "00:01:00", "end": "00:01:36", "caption": "Video A"}],
+                },
+                {
+                    "video": "input/ride_b.mp4",
+                    "segments": [{"start": "00:01:00", "end": "00:01:36", "caption": "Video B"}],
+                },
+            ]
+        }),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(gopro_yaml_flow, "get_video_duration", lambda _: 120.0)
+
+    segments = load_yaml_segments(config_path, tmp_path, first_video.parent)
+
+    assert len(segments) == 2
+    assert segments[first_video.resolve()][0].caption == "Video A"
+    assert segments[second_video.resolve()][0].caption == "Video B"

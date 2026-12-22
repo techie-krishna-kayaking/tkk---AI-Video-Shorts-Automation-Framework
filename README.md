@@ -781,16 +781,21 @@ videos:
 ```
 
 Quote timestamps in `MM:SS` or `HH:MM:SS` format. Each segment requires a
-non-empty caption and a start time earlier than its end time; segments for the
-same video must not overlap. The flow renders YAML-defined segments with their
-provided captions and processes all remaining footage chronologically in
-independent segments of up to 27 seconds, assigning captions from the built-in
-round-robin collection. Videos in the configured input folder are processed
-even if they have no YAML entry. If GPU rendering fails, Style 3 retries that
-segment on the CPU and uses CPU rendering for the rest of the run; this fallback
-is more compatible but may take longer. Style 3 mixes background music from
-`assets/bgmusic/insta` under the original audio; each rendered segment starts
-its selected track at the beginning, with the music set to 20% volume.
+non-empty caption and a start time earlier than its end time. YAML-defined
+segments may overlap, including segments from the same source video; each entry
+is rendered as its own clip with its own caption. The automatic segments cover
+only time outside the union of YAML ranges, in chronological gaps of up to 27
+seconds, using captions from the built-in round-robin collection. Videos in the
+configured input folder are processed even if they have no YAML entry. If GPU
+rendering fails, Style 3 retries that segment on the CPU and uses CPU rendering
+for the rest of the run; this fallback is more compatible but may take longer.
+Style 3 replaces original audio with background music from
+`assets/bgmusic/insta`; each rendered segment starts its selected track at the
+beginning, with the music set to 20% volume. Its top caption band uses premium orange `#F59A23`, bold Montserrat
+typography with selected words accented, and subtle text shadow; the motorcycle
+footage and bottom section are left unchanged.
+The socials footer is placed at three times the configured bottom margin
+(72 px with the default 24 px setting).
 
 ---
 ---

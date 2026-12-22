@@ -46,6 +46,7 @@ class RenderJob:
     crop: CropRegion | None = None
     subtitle_path: Path | None = None
     overlay_path: Path | None = None
+    overlay_bottom_margin: int | None = None
     hook_text: str = ""
     video_info: VideoInfo | None = None
     channel_type: str = "tutorial"  # tutorial | gopro — affects rendering layout
@@ -59,6 +60,8 @@ class RenderJob:
     drop_source_audio: bool = False
     dynamic_caption: str = ""
     show_cta: bool = True
+    premium_caption_style: bool = False
+    caption_top_background_color: str | None = None
 
 
 @dataclass
@@ -145,7 +148,8 @@ class Renderer:
         return lines
 
     def _generate_header_image(self, text: str, hook_text: str = "", width: int = 1080, height: int = 380, 
-                            caption_line1: str = "", caption_line2: str = "", dynamic_caption: str = "") -> Path:
+                            caption_line1: str = "", caption_line2: str = "", dynamic_caption: str = "",
+                            premium_caption_style: bool = False) -> Path:
         """Generate a transparent PNG with captions.
         
         If caption_line1/2 provided, use those (hardcoded); otherwise use hook_text or text.
@@ -177,16 +181,19 @@ class Renderer:
 
             line_heights = []
             for ln in wrapped_lines:
-                bb = draw.textbbox((0, 0), ln, font=chosen_font)
+                bb = draw.textbbox((0, 0), ln, font=chosen_font, stroke_width=2 if premium_caption_style else 0)
                 line_heights.append(bb[3] - bb[1])
             gap = 8
             total_h = sum(line_heights) + gap * max(0, len(line_heights) - 1)
             y = max(16, (height - total_h) // 2)
             for line_index, ln in enumerate(wrapped_lines):
-                bb = draw.textbbox((0, 0), ln, font=chosen_font)
+                bb = draw.textbbox((0, 0), ln, font=chosen_font, stroke_width=2 if premium_caption_style else 0)
                 tw = bb[2] - bb[0]
                 x = (width - tw) // 2
-                draw.text((x, y), ln, fill=(25, 25, 25, 255), font=chosen_font)
+                if premium_caption_style:
+                    self._draw_premium_caption_line(draw, ln, x, y, chosen_font)
+                else:
+                    draw.text((x, y), ln, fill=(25, 25, 25, 255), font=chosen_font)
                 y += line_heights[line_index] + gap
         elif caption_line1 or caption_line2:
             # Hardcoded caption mode: 2 lines
@@ -278,6 +285,42 @@ class Renderer:
         img.save(str(header_path))
         self._temp_files.append(header_path)
         return header_path
+
+    @staticmethod
+    def _draw_premium_caption_line(draw, text: str, x: int, y: int, font) -> None:
+        """Draw a caption with sporty accent words while preserving the original text."""
+        red_highlights = {
+            "BIKE", "BIKER", "DUKE", "ENGINE", "KTM", "MOTO", "PARKING",
+            "PETROL", "RIDE", "RIDING", "ROAD", "ROADS", "TRAFFIC", "VLOG",
+        }
+        white_highlights = {"FREEDOM", "VIBE", "WILD", "WOOO", "YUMMY"}
+        runs = re.split(r"(\s+)", text)
+        for token in runs:
+            if not token:
+                continue
+            word = token.strip(".,!?;:()[]{}\"'“”‘’")
+            upper_word = word.upper()
+            color = (184, 32, 32, 255) if upper_word in red_highlights else (255, 255, 255, 255) if upper_word in white_highlights else (23, 23, 23, 255)
+            if token.isspace():
+                x += int(draw.textlength(token, font=font))
+                continue
+            draw.text(
+                (x + 2, y + 3),
+                token,
+                fill=(0, 0, 0, 72),
+                font=font,
+                stroke_width=2,
+                stroke_fill=(0, 0, 0, 50),
+            )
+            draw.text(
+                (x, y),
+                token,
+                fill=color,
+                font=font,
+                stroke_width=2,
+                stroke_fill=color,
+            )
+            x += int(draw.textlength(token, font=font))
 
     def _generate_cta_image(self, width: int = 1080, height: int = 270) -> Path:
         """Generate a 2-line CTA PNG: 'WATCH THE FULL VIDEO' / 'on' + YouTube logo (large)."""
@@ -610,6 +653,7 @@ class Renderer:
                 caption_line1=job.caption_line1,
                 caption_line2=job.caption_line2,
                 dynamic_caption=job.dynamic_caption,
+                premium_caption_style=job.premium_caption_style,
             )
             cmd.extend(["-i", str(header_path)])
             header_input_idx = input_count
@@ -856,6 +900,11 @@ class Renderer:
         """Build FFmpeg filter_complex string."""
         filters: list[str] = []
         current_stream = "[0:v]"
+        overlay_bottom_margin = (
+            job.overlay_bottom_margin
+            if job.overlay_bottom_margin is not None
+            else self.branding_shorts_bottom_margin
+        )
 
         # Alternate vlog/gopro layout: orange top/bottom bands (20% each),
         # center video occupying 60% height, top caption, and bottom CTA+socials.
@@ -899,7 +948,7 @@ class Renderer:
                     f"colorchannelmixer=aa={self.branding_overlay_opacity}[ovl]"
                 )
                 filters.append(
-                    f"{current_stream}[ovl]overlay=(W-w)/2:H-h-{self.branding_shorts_bottom_margin}[overlaid]"
+                    f"{current_stream}[ovl]overlay=(W-w)/2:H-h-{overlay_bottom_margin}[overlaid]"
                 )
                 current_stream = "[overlaid]"
 
@@ -941,6 +990,20 @@ class Renderer:
                 )
                 filters.append(pad_filter)
                 current_stream = "[padded]"
+
+                if job.caption_top_background_color:
+                    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", job.caption_top_background_color):
+                        raise ValueError("Caption top background must be a six-digit hex color")
+                    scaled_height = int(round(
+                        self.output_width * job.video_info.height / job.video_info.width / 2
+                    ) * 2)
+                    top_band_height = max(0, (self.output_height - scaled_height) // 2)
+                    color = "0x" + job.caption_top_background_color[1:]
+                    filters.append(
+                        f"{current_stream}drawbox=x=0:y=0:w=iw:h={top_band_height}:"
+                        f"color={color}:t=fill[topbranded]"
+                    )
+                    current_stream = "[topbranded]"
 
                 # Overlay header image at top (generated with Pillow)
                 if header_input_idx is not None:
@@ -1067,7 +1130,7 @@ class Renderer:
             )
             filters.append(overlay_scale)
             overlay_filter = (
-                f"{current_stream}[ovl]overlay=(W-w)/2:H-h-{self.branding_shorts_bottom_margin}[overlaid]"
+                f"{current_stream}[ovl]overlay=(W-w)/2:H-h-{overlay_bottom_margin}[overlaid]"
             )
             filters.append(overlay_filter)
             current_stream = "[overlaid]"
@@ -1109,6 +1172,9 @@ class Renderer:
         music_only_audio: bool = False,
         bg_music_offset_seconds: float | None = None,
         show_cta: bool = True,
+        premium_caption_style: bool = False,
+        caption_top_background_color: str | None = None,
+        overlay_bottom_margin: int | None = None,
     ) -> list[RenderResult]:
         """
         Render multiple clips from a video.
@@ -1121,6 +1187,7 @@ class Renderer:
             output_name: Optional base output name (channel-aware naming).
             subtitle_paths: Map of clip index to subtitle file path.
             overlay_path: Social footer overlay image.
+            overlay_bottom_margin: Optional bottom margin for the social footer.
             hook_text: Default hook text for top overlay.
             channel_type: Channel type (tutorial/gopro) - affects rendering layout.
             gopro_layout: gopro layout mode (classic/orange_70_15_15).
@@ -1171,6 +1238,7 @@ class Renderer:
                 crop=clip_crop,
                 subtitle_path=sub_path,
                 overlay_path=overlay_path,
+                overlay_bottom_margin=overlay_bottom_margin,
                 hook_text=(
                     (dynamic_caption or clip.hook_text)
                     if channel_type == "gopro"
@@ -1190,6 +1258,8 @@ class Renderer:
                 ),
                 drop_source_audio=music_only_audio,
                 show_cta=show_cta,
+                premium_caption_style=premium_caption_style,
+                caption_top_background_color=caption_top_background_color,
             )
 
             result = self.render_clip(job)

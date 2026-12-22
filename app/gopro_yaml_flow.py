@@ -199,31 +199,10 @@ def load_yaml_segments(yaml_path: Path, project_root: Path, input_folder: Path) 
             parsed.append(YamlSegment(start, end, caption))
 
         parsed.sort(key=lambda segment: (segment.start, segment.end))
-        for previous, current in zip(parsed, parsed[1:]):
-            if current.start < previous.end:
-                raise ValueError(
-                    f"Overlapping YAML segments in {video_path}: "
-                    f"{previous.start:.3f}-{previous.end:.3f} and {current.start:.3f}-{current.end:.3f}"
-                )
         grouped.setdefault(video_path, []).extend(parsed)
 
-    for video_path, parsed in grouped.items():
-        parsed.sort(key=lambda segment: (segment.start, segment.end))
-        for previous, current in zip(parsed, parsed[1:]):
-            if current.start < previous.end:
-                raise ValueError(
-                    f"Overlapping YAML segments in {video_path}: "
-                    f"{previous.start:.3f}-{previous.end:.3f} and {current.start:.3f}-{current.end:.3f}"
-                )
     for video_path, segments in grouped.items():
-        ordered = sorted(segments, key=lambda segment: (segment.start, segment.end))
-        for previous, current in zip(ordered, ordered[1:]):
-            if current.start < previous.end:
-                raise ValueError(
-                    f"Overlapping YAML segments in {video_path}: "
-                    f"{previous.start:.3f}-{previous.end:.3f} and {current.start:.3f}-{current.end:.3f}"
-                )
-        grouped[video_path] = ordered
+        grouped[video_path] = sorted(segments, key=lambda segment: (segment.start, segment.end))
 
     return grouped
 
@@ -312,6 +291,9 @@ def run_gopro_yaml_flow(
                 music_only_audio=True,
                 bg_music_offset_seconds=0.0,
                 show_cta=False,
+                premium_caption_style=True,
+                caption_top_background_color="#F59A23",
+                overlay_bottom_margin=active_renderer.branding_shorts_bottom_margin * 3,
             )
             if (
                 not gpu_render_failed
@@ -343,6 +325,9 @@ def run_gopro_yaml_flow(
                     music_only_audio=True,
                     bg_music_offset_seconds=0.0,
                     show_cta=False,
+                    premium_caption_style=True,
+                    caption_top_background_color="#F59A23",
+                    overlay_bottom_margin=cpu_renderer.branding_shorts_bottom_margin * 3,
                 )
 
             if results and results[0].success:

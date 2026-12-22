@@ -22,6 +22,7 @@ def test_gpu_failure_retries_on_cpu_and_keeps_caption_index(tmp_path, monkeypatc
         def __init__(self, skip_smart_crop=False, force_cpu=False):
             self.gpu_available = not force_cpu
             self.force_cpu = force_cpu
+            self.branding_shorts_bottom_margin = 24
             renderers.append(self)
 
         def render_clips(self, **kwargs):
@@ -34,6 +35,9 @@ def test_gpu_failure_retries_on_cpu_and_keeps_caption_index(tmp_path, monkeypatc
                 kwargs["bg_music_offset_seconds"],
                 kwargs["overlay_path"],
                 kwargs["show_cta"],
+                kwargs["premium_caption_style"],
+                kwargs["caption_top_background_color"],
+                kwargs["overlay_bottom_margin"],
             ))
             success = self.force_cpu
             return [
@@ -63,7 +67,7 @@ def test_gpu_failure_retries_on_cpu_and_keeps_caption_index(tmp_path, monkeypatc
     assert (rendered, failed) == (2, 0)
     assert len(renderers) == 2
     assert attempts == [
-        (False, gopro_yaml_flow.CAPTIONS[0], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, True, 0.0, social_overlay, False),
-        (True, gopro_yaml_flow.CAPTIONS[0], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, True, 0.0, social_overlay, False),
-        (True, gopro_yaml_flow.CAPTIONS[1], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, True, 0.0, social_overlay, False),
+        (False, gopro_yaml_flow.CAPTIONS[0], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, True, 0.0, social_overlay, False, True, "#F59A23", 72),
+        (True, gopro_yaml_flow.CAPTIONS[0], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, True, 0.0, social_overlay, False, True, "#F59A23", 72),
+        (True, gopro_yaml_flow.CAPTIONS[1], [music_track], gopro_yaml_flow.BG_MUSIC_VOLUME, True, 0.0, social_overlay, False, True, "#F59A23", 72),
     ]
